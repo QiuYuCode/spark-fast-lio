@@ -81,8 +81,8 @@ add_library(ikd_tree third_party/ikd-Tree/ikd_Tree.cpp)
 # To resolve "recompile with -fPIC" issue
 set_target_properties(ikd_tree PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
-# Optional: Livox driver
-find_package(livox_ros_driver QUIET)
+# Livox MID360 需要 livox_ros_driver2 的 CustomMsg
+find_package(livox_ros_driver2 REQUIRED)
 
 # Create the library as a component
 add_library(spark_lio_component SHARED
@@ -99,20 +99,9 @@ target_link_libraries(spark_lio_component
   ikd_tree
 )
 
-# If Livox found, link it here
-if(livox_ros_driver_FOUND)
-  target_link_libraries(spark_lio_component
-    ${livox_ros_driver_LIBRARIES}
-  )
-  target_include_directories(spark_lio_component PRIVATE
-    ${livox_ros_driver_INCLUDE_DIRS}
-  )
-  target_compile_definitions(spark_lio_component PRIVATE
-    -DLIVOX_ROS_DRIVER_FOUND=${livox_ros_driver_FOUND}
-  )
-else()
-  message(STATUS "Missing livox driver! AVIA Lidar will be disabled!")
-endif()
+target_compile_definitions(spark_lio_component PRIVATE
+  -DLIVOX_ROS_DRIVER_FOUND=1
+)
 
 # Pull in ament dependencies
 ament_target_dependencies(
@@ -125,6 +114,7 @@ ament_target_dependencies(
   tf2_ros
   tf2_eigen
   pcl_conversions
+  livox_ros_driver2
 )
 
 rclcpp_components_register_node(

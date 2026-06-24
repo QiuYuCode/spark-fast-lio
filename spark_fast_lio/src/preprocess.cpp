@@ -44,7 +44,8 @@ void Preprocess::set(bool feat_en, int lid_type, double bld, int pfilt_num) {
 }
 
 #if defined(LIVOX_ROS_DRIVER_FOUND) && LIVOX_ROS_DRIVER_FOUND
-void Preprocess::process(const livox_ros_driver::CustomMsg &msg, PointCloudXYZI::Ptr &pcl_out) {
+void Preprocess::process(const livox_ros_driver2::msg::CustomMsg::ConstSharedPtr &msg,
+                         PointCloudXYZI::Ptr &pcl_out) {
   avia_handler(msg);
   *pcl_out = pl_surf;
 }
@@ -112,14 +113,14 @@ bool Preprocess::is_from_pilot_zone(const float &pt_x,
 }
 
 #if defined(LIVOX_ROS_DRIVER_FOUND) && LIVOX_ROS_DRIVER_FOUND
-void Preprocess::avia_handler(const livox_ros_driver::CustomMsg &msg) {
+void Preprocess::avia_handler(const livox_ros_driver2::msg::CustomMsg::ConstSharedPtr &msg) {
   pl_surf.clear();
   pl_corn.clear();
   pl_full.clear();
   pl_from_pilots.clear();
 
   double t1  = omp_get_wtime();
-  int plsize = msg.point_num;
+  int plsize = msg->point_num;
   //   cout<<"plsie: "<<plsize<<endl;
 
   pl_corn.reserve(plsize);
@@ -134,21 +135,21 @@ void Preprocess::avia_handler(const livox_ros_driver::CustomMsg &msg) {
 
   if (feature_enabled) {
     for (uint i = 1; i < plsize; i++) {
-      if ((msg.points[i].line < N_SCANS) &&
-          ((msg.points[i].tag & 0x30) == 0x10 || (msg.points[i].tag & 0x30) == 0x00)) {
-        pl_full[i].x         = msg.points[i].x;
-        pl_full[i].y         = msg.points[i].y;
-        pl_full[i].z         = msg.points[i].z;
-        pl_full[i].intensity = msg.points[i].reflectivity;
+      if ((msg->points[i].line < N_SCANS) &&
+          ((msg->points[i].tag & 0x30) == 0x10 || (msg->points[i].tag & 0x30) == 0x00)) {
+        pl_full[i].x         = msg->points[i].x;
+        pl_full[i].y         = msg->points[i].y;
+        pl_full[i].z         = msg->points[i].z;
+        pl_full[i].intensity = msg->points[i].reflectivity;
         pl_full[i].curvature =
-            msg.points[i].offset_time /
+            msg->points[i].offset_time /
             static_cast<float>(1000000);  // use curvature as time of each laser points
 
         bool is_new = false;
         if ((abs(pl_full[i].x - pl_full[i - 1].x) > 1e-7) ||
             (abs(pl_full[i].y - pl_full[i - 1].y) > 1e-7) ||
             (abs(pl_full[i].z - pl_full[i - 1].z) > 1e-7)) {
-          pl_buff[msg.points[i].line].push_back(pl_full[i]);
+          pl_buff[msg->points[i].line].push_back(pl_full[i]);
         }
       }
     }
@@ -176,19 +177,19 @@ void Preprocess::avia_handler(const livox_ros_driver::CustomMsg &msg) {
       // pl_surf += pl;
     }
     time += omp_get_wtime() - t0;
-    ROS_DEBUG("Feature extraction time: %lf \n", time / count);
+    // feature extraction timing omitted in ROS2 build
   } else {
     for (uint i = 1; i < plsize; i++) {
-      if ((msg.points[i].line < N_SCANS) &&
-          ((msg.points[i].tag & 0x30) == 0x10 || (msg.points[i].tag & 0x30) == 0x00)) {
+      if ((msg->points[i].line < N_SCANS) &&
+          ((msg->points[i].tag & 0x30) == 0x10 || (msg->points[i].tag & 0x30) == 0x00)) {
         valid_num++;
         if (valid_num % point_filter_num == 0) {
-          pl_full[i].x         = msg.points[i].x;
-          pl_full[i].y         = msg.points[i].y;
-          pl_full[i].z         = msg.points[i].z;
-          pl_full[i].intensity = msg.points[i].reflectivity;
+          pl_full[i].x         = msg->points[i].x;
+          pl_full[i].y         = msg->points[i].y;
+          pl_full[i].z         = msg->points[i].z;
+          pl_full[i].intensity = msg->points[i].reflectivity;
           pl_full[i].curvature =
-              msg.points[i].offset_time /
+              msg->points[i].offset_time /
               static_cast<float>(
                   1000000);  // use curvature as time of each laser points, curvature unit: ms
 

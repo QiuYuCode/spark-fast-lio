@@ -136,5 +136,13 @@ install(DIRECTORY launch config rviz
   DESTINATION share/${PROJECT_NAME}
 )
 
+if(BUILD_TESTING)
+  find_package(ament_cmake_gtest REQUIRED)
+  ament_add_gtest(test_livox_preprocess test/test_livox_preprocess.cpp)
+  target_compile_definitions(test_livox_preprocess PRIVATE LIVOX_ROS_DRIVER_FOUND=1)
+  target_link_libraries(test_livox_preprocess spark_lio_component)
+  ament_target_dependencies(test_livox_preprocess rclcpp pcl_conversions livox_ros_driver2)
+endif()
+
 # Generate package info
 ament_package()
